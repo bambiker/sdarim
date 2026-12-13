@@ -271,6 +271,14 @@ a {
   margin: 0 0 4px;
 }
 
+.always-name {
+  display: block;
+  font-size: 15px;
+  margin: 0 0 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
 .always-hint {
   font-size: 13px;
   color: var(--muted);

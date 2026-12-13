@@ -223,6 +223,67 @@
         });
     }
 
+    // ~~~ the divine name: written יהוה, shown as ה' if the reader asked (in the settings; remembered) ~~~
+    // Every Hebrew word of the page whose letters are יהוה, with up to two letters before it (וַיהוָה, לַיהוָה,
+    // וּבַיהוָה), is shown as its first letters and then ה'; the text itself (the files, the search) is not changed.
+    const NAME_KEY = 'divineName';
+    let nameAsHe = false;
+    try { nameAsHe = localStorage.getItem(NAME_KEY) == '1'; } catch (e) { }
+    const POINTS = '\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7';   // the points and accents, not maqaf, paseq or sof pasuq
+    const WORD = new RegExp('[\u05D0-\u05EA' + POINTS + ']+', 'g');
+    const MARKS = new RegExp('[' + POINTS + ']', 'g');
+    const NAME = /^[ובכלמשה]{0,2}יהוה$/;
+    const original = new Map();   // the text nodes changed, and their text before
+    function withHe(text) {
+        return text.replace(WORD, word => {
+            if (word.indexOf('\u05D9') < 0) return word;
+            const letters = word.replace(MARKS, '');
+            if (!NAME.test(letters)) return word;
+            // the letters before the name, with their points, and then ה'
+            let before = letters.length - 4, at = 0;
+            while (before > 0) {
+                at++;
+                while (at < word.length && word[at].replace(MARKS, '') == '') at++;
+                before--;
+            }
+            return word.slice(0, at) + "ה'";
+        });
+    }
+    function nameIn(root) {
+        if (!nameAsHe || !root) return;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+            acceptNode: node => !node.data.includes('\u05D4') || (node.parentElement && node.parentElement.closest('script, style, textarea, input, [contenteditable], .always-panel'))
+                ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+        });
+        const nodes = [];
+        while (walker.nextNode()) nodes.push(walker.currentNode);
+        nodes.forEach(node => {
+            const text = withHe(node.data);
+            if (text == node.data) return;
+            if (!original.has(node)) original.set(node, node.data);
+            node.data = text;
+        });
+    }
+    function setName(on) {
+        nameAsHe = on;
+        try { localStorage.setItem(NAME_KEY, on ? '1' : '0'); } catch (e) { }
+        if (on) nameIn(document.body);
+        else {
+            original.forEach((text, node) => { node.data = text; });
+            original.clear();
+        }
+        window.dispatchEvent(new Event('resize'));   // the songs are laid out again (sdarim.js)
+        try { if (typeof gtag == 'function') gtag('event', 'divine_name', {as_he: on}); } catch (e) { }
+    }
+    new MutationObserver(records => {
+        if (!nameAsHe) return;
+        records.forEach(r => r.addedNodes.forEach(node => {
+            if (node.nodeType == 1) nameIn(node);
+            else if (node.nodeType == 3 && node.parentElement) nameIn(node.parentElement);
+        }));
+    }).observe(document.documentElement, {childList: true, subtree: true});
+    if (document.body) nameIn(document.body); else document.addEventListener('DOMContentLoaded', () => nameIn(document.body));
+
     // the settings: a small ⚙ in the topbar, which opens the list of commentators under it
     async function chooser() {
         if (document.getElementById('always-button')) return;
@@ -232,7 +293,7 @@
         button.type = 'button';
         button.id = 'always-button';
         button.className = 'settings-button no-print';
-        button.title = 'הגדרות: פירושים מתחת לכל הפסוקים';
+        button.title = 'הגדרות: שם ה\', ופירושים מתחת לכל הפסוקים';
         button.setAttribute('aria-label', 'הגדרות');
         button.setAttribute('aria-expanded', 'false');
         // the number of commentators chosen, on the icon
@@ -259,8 +320,13 @@
             panel.textContent = 'טוען...';
             const list = await listCommentators().catch(() => []);
             panel.dataset.ready = '1';
-            panel.innerHTML = '<p class="always-title">הגדרות: פירושים מתחת לכל הפסוקים</p>' +
-                '<p class="always-hint">בחרו את הפירושים והתרגומים שתרצו לראות מתחת לכל פסוק. הבחירה נשמרת בדפדפן הזה.</p>';
+            panel.innerHTML = '<p class="always-title">הגדרות</p>' +
+                '<label class="always-name"><input type="checkbox"> הצגת שם ה\' (יהוה) כ-ה\'</label>' +
+                '<p class="always-title">פירושים מתחת לכל הפסוקים</p>' +
+                '<p class="always-hint">בחרו את הפירושים והתרגומים שתרצו לראות מתחת לכל פסוק. הבחירות נשמרות בדפדפן הזה.</p>';
+            const nameBox = panel.querySelector('.always-name input');
+            nameBox.checked = nameAsHe;
+            nameBox.addEventListener('change', () => setName(nameBox.checked));
             const boxes = document.createElement('div');
             boxes.className = 'always-list';
             list.forEach(c => {
