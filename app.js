@@ -156,16 +156,46 @@ const masdirimApp = (function () {
         buttons().forEach(b => { b.hidden = true; });
     });
 
-    function iosHelp() {
+    // How to install where the browser has no install prompt to show (or will not show it now)
+    const ua = navigator.userAgent;
+    const android = /android/i.test(ua);
+    function installSteps() {
+        if (ios) return [
+            'לחצו על כפתור השיתוף (ריבוע עם חץ כלפי מעלה) בתחתית הדפדפן, או בראשו באייפד.',
+            'גללו ובחרו <b>"הוספה למסך הבית"</b>.',
+            'לחצו <b>"הוסף"</b>. האתר יופיע כאפליקציה עם הסמל של מסדירים.'];
+        if (android && /FBAN|FBAV|Instagram|WhatsApp|Telegram|Line\/|; wv\)/.test(ua)) return [
+            'הדף נפתח בתוך אפליקציה אחרת (למשל וואטסאפ), ומשם אי אפשר להתקין.',
+            'לחצו על התפריט (⋮) ובחרו <b>"פתיחה בדפדפן"</b> או <b>"פתיחה ב-Chrome"</b>.',
+            'בדפדפן יופיע כפתור <b>"התקנה"</b> בראש הדף.'];
+        if (/SamsungBrowser/.test(ua)) return [
+            'לחצו על התפריט (☰) בתחתית הדפדפן.',
+            'בחרו <b>"הוספת דף ל"</b> ואז <b>"מסך הבית"</b>.'];
+        if (android && /Firefox/.test(ua)) return [
+            'לחצו על התפריט (⋮).',
+            'בחרו <b>"הוספה למסך הבית"</b> או <b>"התקנה"</b>.'];
+        if (android) return [
+            'לחצו על התפריט (⋮) בראש הדפדפן.',
+            'בחרו <b>"התקנת האפליקציה"</b> או <b>"הוספה למסך הבית"</b>.',
+            'אם האתר כבר מותקן, פתחו אותו מהסמל של מסדירים במסך הבית.'];
+        if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua)) return [
+            'בתפריט <b>"קובץ"</b> (File) בחרו <b>"הוספה ל-Dock"</b> (Add to Dock).'];
+        if (/Firefox/.test(ua)) return [
+            'Firefox במחשב לא מתקין אתרים כאפליקציות.',
+            'אפשר לפתוח את האתר ב-Chrome או ב-Edge וללחוץ שם על <b>"התקנה"</b>.'];
+        return [
+            'בשורת הכתובת, בצד, לחצו על סמל ההתקנה (מסך עם חץ), או בתפריט (⋮) בחרו <b>"התקנת מסדירים"</b>.',
+            'אם האתר כבר מותקן, פתחו אותו מתפריט ההתחלה או מה-Dock.'];
+    }
+
+    function installHelp() {
         let dialog = document.getElementById('install-help');
         if (!dialog) {
             dialog = document.createElement('dialog');
             dialog.id = 'install-help';
             dialog.className = 'install-help';
-            dialog.innerHTML = '<h2>הוספת מסדירים למסך הבית</h2>' +
-                '<ol><li>לחצו על כפתור השיתוף (ריבוע עם חץ כלפי מעלה) בתחתית הדפדפן, או בראשו באייפד.</li>' +
-                '<li>גללו ובחרו <b>"הוספה למסך הבית"</b>.</li>' +
-                '<li>לחצו <b>"הוסף"</b>. האתר יופיע כאפליקציה עם הסמל של מסדירים.</li></ol>' +
+            dialog.innerHTML = '<h2>' + (ios || android ? 'הוספת מסדירים למסך הבית' : 'התקנת מסדירים') + '</h2>' +
+                '<ol>' + installSteps().map(step => '<li>' + step + '</li>').join('') + '</ol>' +
                 '<button type="button">הבנתי</button>';
             dialog.querySelector('button').addEventListener('click', () => dialog.close());
             document.body.appendChild(dialog);
@@ -181,9 +211,9 @@ const masdirimApp = (function () {
             prompt.prompt();
             prompt.userChoice.then(choice => track('install_choice', {outcome: choice.outcome}))
                 .finally(() => { prompt = null; });
-        } else if (ios) {
-            track('install_click', {method: 'ios_help'});
-            iosHelp();
+        } else {
+            track('install_click', {method: ios ? 'ios_help' : 'help'});
+            installHelp();
         }
     });
 
@@ -191,8 +221,9 @@ const masdirimApp = (function () {
     if (standalone) track('app_launch', {page: location.pathname + location.search});
 
     document.addEventListener('DOMContentLoaded', () => {
-        // Safari on iPhone and iPad has no install prompt; the button explains how to add the site instead
-        if (ios && !standalone) showButtons();
+        // Not every browser offers an install prompt (Safari, Firefox, in-app browsers, or Chrome after
+        // the prompt was dismissed), so the button is always there outside the app and explains the way
+        if (!standalone) showButtons();
 
         // the home page, opened without a link to a text: offer to continue where the reader stopped
         const box = document.getElementById('continue');
