@@ -7411,12 +7411,12 @@
         },
         "end": {
             "book": "הושע",
-            "chapter": "ה",
+            "chapter": "ו",
             "verse": "א",
-            "chapter_number": 5,
+            "chapter_number": 6,
             "verse_number": 1
         },
-        "verses": 59,
+        "verses": 74,
         "parashot": []
     },
     {
@@ -7425,9 +7425,9 @@
         "seder_number": 2,
         "start": {
             "book": "הושע",
-            "chapter": "ה",
+            "chapter": "ו",
             "verse": "ב",
-            "chapter_number": 5,
+            "chapter_number": 6,
             "verse_number": 2
         },
         "end": {
@@ -7437,7 +7437,7 @@
             "chapter_number": 10,
             "verse_number": 11
         },
-        "verses": 83,
+        "verses": 68,
         "parashot": []
     },
     {

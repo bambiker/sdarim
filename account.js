@@ -2,7 +2,8 @@
 // reader's progress follows them from device to device. Loaded as a module on every page.
 //
 // Firestore holds one document per reader, users/<uid>:
-//     {sedarim: ['בראשית|א', ...], verses: ['בראשית|ב|ג', ...], dates: {'בראשית|א': <time learned>}, updated}
+//     {sedarim: ['בראשית|א', ...], verses: ['בראשית|ב|ג', ...], dates: {'בראשית|א': <time learned>}, updated,
+//      numbering: 2}   which numbering of the sedarim the marks and notes are in (see renumber)
 // by the seder numbering, and the reader's own commentary, one document per verse:
 //     users/<uid>/notes/<'בראשית|ב|ג'>  {book, seder, verse, text, updated} The security rules (see firestore.rules) let each reader read and write only their
 // own document; the list of readers is seen only in the Firebase console (Authentication, Users).
@@ -19,7 +20,7 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut} from
     'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore, doc, collection, onSnapshot, setDoc, deleteDoc, arrayUnion, arrayRemove, deleteField, serverTimestamp} from
+import {getFirestore, doc, collection, onSnapshot, getDoc, getDocs, runTransaction, setDoc, deleteDoc, arrayUnion, arrayRemove, deleteField, serverTimestamp} from
     'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 // the site's Firebase project; these identify it and are public (the rules protect the data)
@@ -62,8 +63,72 @@ export function signOutReader() {
 
 const userDoc = () => doc(db, 'users', state.user.uid);
 
+// ~~~ the numbering of the sedarim ~~~
+// Seder ב of תרי עשר began at "ושחטה שטים" by mistake; it begins 15 verses later, at "יחינו מימים". Marks and
+// notes saved before that are moved once to the same verses in the corrected numbering.
+const NUMBERING = 2;
+const MOVED = 15, SEDER_A = 59;   // the verses that moved to the end of seder א, and its length before them
+
+const LETTERS = {א: 1, ב: 2, ג: 3, ד: 4, ה: 5, ו: 6, ז: 7, ח: 8, ט: 9, י: 10, כ: 20, ל: 30, מ: 40, נ: 50, ס: 60, ע: 70, פ: 80};
+const toNumber = h => [...h].reduce((n, c) => n + LETTERS[c], 0);
+function toLetters(n) {   // up to 89
+    if (n == 15 || n == 16) return n == 15 ? 'טו' : 'טז';
+    return ['', ...'יכלמנסעפ'][Math.floor(n / 10)] + ['', ...'אבגדהוזחט'][n % 10];
+}
+
+// 'תרי עשר|ב|כ' -> 'תרי עשר|ב|ה'; any other verse stays as it is
+function renumber(key) {
+    const m = /^תרי עשר\|ב\|(.+)$/.exec(key);
+    if (!m) return key;
+    const n = toNumber(m[1]);
+    return n <= MOVED ? 'תרי עשר|א|' + toLetters(SEDER_A + n) : 'תרי עשר|ב|' + toLetters(n - MOVED);
+}
+
+let ready = Promise.resolve();   // the marks and notes of the reader are in the current numbering
+
+async function prepare(uid) {
+    const snap = await getDoc(doc(db, 'users', uid));
+    if (!snap.exists() || !(snap.data().numbering >= NUMBERING)) await migrate(uid);
+}
+
+// before every write: a mark in the new numbering must not be saved among marks still in the old one
+async function canSave() {
+    try { await ready; } catch (e) {
+        ready = prepare(state.user.uid);
+        try { await ready; } catch (e2) { alert('לא ניתן לשמור כרגע. נסו שוב מאוחר יותר.'); return false; }
+    }
+    return true;
+}
+
+// all in one transaction, so that two open devices do not move the same marks twice
+async function migrate(uid) {
+    const ref = doc(db, 'users', uid);
+    const noteRef = key => doc(db, 'users', uid, 'notes', key);
+    const saved = await getDocs(collection(db, 'users', uid, 'notes'));
+    const keys = saved.docs.map(d => d.id).filter(key => renumber(key) != key);
+    await runTransaction(db, async tx => {
+        const snap = await tx.get(ref);
+        const data = snap.exists() ? snap.data() : {};
+        if (data.numbering >= NUMBERING) return;
+        const notes = (await Promise.all(keys.map(key => tx.get(noteRef(key))))).filter(d => d.exists());
+        const verses = new Set((data.verses || []).map(renumber));
+        const sedarim = data.sedarim || [];
+        // whoever learned the whole of seder ב learned the verses that moved out of it too
+        if (sedarim.includes('תרי עשר|ב') && !sedarim.includes('תרי עשר|א'))
+            for (let n = 1; n <= MOVED; n++) verses.add('תרי עשר|א|' + toLetters(SEDER_A + n));
+        tx.set(ref, {verses: [...verses], numbering: NUMBERING}, {merge: true});
+        const written = new Set(notes.map(d => renumber(d.id)));
+        notes.forEach(d => {
+            const [book, seder, verse] = renumber(d.id).split('|');
+            tx.set(noteRef(renumber(d.id)), {...d.data(), book, seder, verse});
+        });
+        notes.forEach(d => { if (!written.has(d.id)) tx.delete(d.ref); });
+    });
+}
+
 export async function toggleSeder(book, seder) {
     if (!state.user) { pending = {book, seder}; return signIn(); }
+    if (!await canSave()) return;
     const key = book + '|' + seder;
     const learned = state.sedarim.has(key);
     await setDoc(userDoc(), learned
@@ -74,6 +139,7 @@ export async function toggleSeder(book, seder) {
 
 export async function toggleVerse(book, seder, verse) {
     if (!state.user) { pending = {book, seder, verse}; return signIn(); }
+    if (!await canSave()) return;
     const key = book + '|' + seder + '|' + verse;
     const learned = state.verses.has(key);
     await setDoc(userDoc(), {verses: learned ? arrayRemove(key) : arrayUnion(key), updated: serverTimestamp()}, {merge: true});
@@ -83,6 +149,7 @@ export async function toggleVerse(book, seder, verse) {
 // the reader's commentary on a verse; empty text deletes it
 export async function saveNote(book, seder, verse, text) {
     if (!state.user) return signIn();
+    if (!await canSave()) throw new Error('not saved');   // the note box says so
     const key = book + '|' + seder + '|' + verse;
     const ref = doc(db, 'users', state.user.uid, 'notes', key);
     text = text.trim().slice(0, NOTE_MAX);
@@ -206,7 +273,7 @@ new MutationObserver(() => {
     requestAnimationFrame(() => { scheduled = false; refresh(); });
 }).observe(document.body, {childList: true, subtree: true});
 
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
     if (stopListening) { stopListening(); stopListening = null; }
     if (stopNotes) { stopNotes(); stopNotes = null; }
     document.querySelectorAll('.my-note').forEach(box => { delete box.dataset.mode; });
@@ -219,6 +286,10 @@ onAuthStateChanged(auth, user => {
     state.ready = true;
     if (!user) { changed(); return; }
     track('sign_in');
+    ready = prepare(user.uid);
+    // a failure (no connection): the reader still sees what is saved, and nothing can be written (see canSave)
+    try { await ready; } catch (e) { }
+    if (state.user !== user) return;   // signed out, or another reader, meanwhile
     stopNotes = onSnapshot(collection(db, 'users', user.uid, 'notes'), snap => {
         state.notes = new Map(snap.docs.map(d => [d.id, d.data()]));
         state.notesReady = true;
