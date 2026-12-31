@@ -3,7 +3,8 @@
 // the first. A final letter counts as the plain letter (ם as מ); spaces, gershayim and dots in the word are
 // ignored (רמב"ם, ר.מ.ב.ם).
 // The run may go on from verse to verse, but not from one book to the next.
-// Also: the words two parashot have in common, and how many times each appears in each of them; and
+// Also: the verses for a name, which start with its first letter and end with its last one, or have the name in them;
+// the words found once in the Tanakh and special verses (API/words.json, made by build_words.py); the words two parashot have in common, and how many times each appears in each of them; and
 // gematria: the verses with the same gematria as a verse, and the words with the same gematria as a word.
 
 (function () {
@@ -249,9 +250,9 @@
     const verseItem = v => '<li><a href="' + href(v) + '">' + escapeHtml(where(v)) + '</a><div class="parparaot-text">' +
         escapeHtml(v.words.join(' ')) + '</div></li>';
     // a list of places, the first SHOWN of them and a button for the rest
-    function listHtml(items, render, id) {
-        return '<ol id="' + id + '">' + items.slice(0, SHOWN).map(render).join('') + '</ol>' +
-            (items.length > SHOWN ? '<button type="button" class="btn btn-outline" data-all="' + id + '">הצגת כל ' + items.length + '</button>' : '');
+    function listHtml(items, render, id, shown = SHOWN) {
+        return '<ol id="' + id + '">' + items.slice(0, shown).map(render).join('') + '</ol>' +
+            (items.length > shown ? '<button type="button" class="btn btn-outline" data-all="' + id + '">הצגת כל ' + items.length + '</button>' : '');
     }
     function showAll(box, items, render) {
         const button = box.querySelector('[data-all]');
@@ -260,6 +261,108 @@
             button.remove();
         });
     }
+
+    // ~~~ a verse for a name: it starts with the first letter of the name and ends with the last one, or has the name in it ~~~
+    const nameBox = document.getElementById('name-verses');
+    const NAME_SHOWN = 10;
+    const length = v => v.words.join('').length;
+    // the letters that count are in bold, and the name itself is marked
+    const nameItem = (name, ends) => v => '<li><a href="' + href(v) + '">' + escapeHtml(where(v)) + '</a><div class="parparaot-text">' +
+        v.words.map((w, j) => {
+            const from = ends && j == 0 ? 1 : 0, to = ends && j == v.words.length - 1 ? w.length - 1 : w.length;
+            const text = (from ? '<b>' + escapeHtml(w[0]) + '</b>' : '') + escapeHtml(w.slice(from, Math.max(from, to))) +
+                (to < w.length && to >= from ? '<b>' + escapeHtml(w.slice(to)) + '</b>' : '');
+            return w == name ? '<mark>' + text + '</mark>' : text;
+        }).join(' ') + '</div></li>';
+    async function nameVerses(text) {
+        const names = [...new Set(text.replace(/[-־]/g, ' ').replace(/[^א-ת ]/g, '').split(' ').filter(n => n.length > 1))];
+        if (!names.length) {
+            nameBox.innerHTML = '<p>יש להקליד שם של שתי אותיות לפחות.</p>';
+            return;
+        }
+        nameBox.innerHTML = '<p>טוען את טקסט התנ"ך ומחפש...</p>';
+        let d;
+        try { d = await load(); } catch (e) {
+            nameBox.innerHTML = '<p>לא ניתן לטעון את טקסט התנ"ך כרגע. נסו שוב מאוחר יותר.</p>';
+            return;
+        }
+        const lists = [];
+        nameBox.innerHTML = names.map(name => {
+            const first = plain(name[0]), last = plain(name[name.length - 1]);
+            const matching = v => plain(v.words[0][0]) == first && plain(v.words[v.words.length - 1].slice(-1)) == last;
+            // the verses of Tehillim first, as they suit a prayer, and the short ones first: they are easy to remember
+            const byPrayer = (a, b) => (b.book == 'תהילים') - (a.book == 'תהילים') || length(a) - length(b);
+            const letters = d.verses.filter(matching).sort(byPrayer);
+            const written = d.verses.filter(v => v.words.includes(name)).sort(byPrayer);
+            const group = (title, items, ends) => {
+                const id = 'name-list-' + lists.length;
+                lists.push({items, render: nameItem(name, ends)});
+                return '<section class="parparaot-group"><h3>' + title + ' <span class="converter-count">' +
+                    (items.length == 0 ? 'לא נמצא' : items.length == 1 ? 'פסוק אחד' : items.length + ' פסוקים') + '</span></h3>' +
+                    (items.length ? listHtml(items, nameItem(name, ends), id, NAME_SHOWN) : '') + '</section>';
+            };
+            return '<p class="parparaot-summary">פסוקים לשם ' + escapeHtml(name) + '</p>' +
+                group('מתחילים באות ' + escapeHtml(name[0]) + ' ומסתיימים באות ' + escapeHtml(name[name.length - 1]), letters, true) +
+                group('השם ' + escapeHtml(name) + ' כתוב בהם', written, false);
+        }).join('');
+        nameBox.querySelectorAll('.parparaot-group').forEach((box, i) => showAll(box, lists[i].items, lists[i].render));
+        // people type their own name: it is not sent to Analytics and not kept in the address
+        track('parparaot_name', {names: names.length});
+    }
+    document.getElementById('name-form').addEventListener('submit', event => {
+        event.preventDefault();
+        nameVerses(document.getElementById('name-word').value);
+    });
+
+    // ~~~ the words found once in the Tanakh, and special verses: API/words.json, where a verse is its place in d.verses ~~~
+    let wordLists = null;
+    async function loadLists(box) {
+        box.innerHTML = '<p>טוען את טקסט התנ"ך...</p>';
+        if (!wordLists) {
+            wordLists = fetch('/API/words.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+            wordLists.catch(() => { wordLists = null; });
+        }
+        try {
+            const [d, lists] = await Promise.all([load(), wordLists]);
+            return {d, lists};
+        } catch (e) {
+            box.innerHTML = '<p>לא ניתן לטעון את הנתונים כרגע. נסו שוב מאוחר יותר.</p>';
+            return null;
+        }
+    }
+
+    const onceBox = document.getElementById('once'), onceBook = document.getElementById('once-book'),
+        onceSeder = document.getElementById('once-seder');
+    async function showOnce(book, seder) {
+        const loaded = await loadLists(onceBox);
+        if (!loaded) return;
+        const verses = loaded.d.verses;
+        const items = loaded.lists.once.filter(([i]) => (!book || verses[i].book == book) && (!book || !seder || verses[i].seder == seder));
+        const item = ([i, word]) => '<li><b>' + escapeHtml(word) + '</b>: <a href="' + href(verses[i]) + '">' + escapeHtml(where(verses[i])) +
+            '</a><div class="parparaot-text">' + verses[i].words.map(w => w == word ? '<mark>' + escapeHtml(w) + '</mark>' : escapeHtml(w)).join(' ') +
+            '</div></li>';
+        const place = !book ? 'בתנ"ך' : 'בספר ' + escapeHtml(book) + (seder ? ' סדר ' + escapeHtml(seder) : '');
+        onceBox.innerHTML = '<p class="parparaot-summary">' + (items.length == 0 ? 'לא נמצאו מילים כאלה ' : items.length == 1 ? 'מילה אחת ' :
+            items.length + ' מילים ') + place + '.</p>' + (items.length ? listHtml(items, item, 'once-list') : '');
+        showAll(onceBox, items, item);
+        track('parparaot_once', {book: book || 'הכל', seder: seder, results: items.length});
+    }
+    document.getElementById('once-form').addEventListener('submit', event => {
+        event.preventDefault();
+        showOnce(onceBook.value, number(onceSeder.value));
+    });
+
+    const specialBox = document.getElementById('special'), specialKind = document.getElementById('special-kind');
+    document.getElementById('special-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const kind = specialKind.value, title = specialKind.selectedOptions[0].text;
+        const loaded = await loadLists(specialBox);
+        if (!loaded) return;
+        const items = loaded.lists[kind].map(i => loaded.d.verses[i]);
+        specialBox.innerHTML = '<p class="parparaot-summary">' + escapeHtml(title) + ': ' +
+            (items.length == 1 ? 'פסוק אחד' : items.length + ' פסוקים') + '</p>' + listHtml(items, verseItem, 'special-list');
+        track('parparaot_special', {kind: kind});
+    });
 
     // the value of every verse, computed once
     let verseValues = null;
@@ -340,6 +443,7 @@
         keep({vb: gBook.value, vs: number(gSeder.value), vv: number(gVerse.value)});
         verseGematria(gBook.value, gSeder.value, gVerse.value);
     });
+    [...gBook.options].filter(o => o.value).forEach(o => onceBook.append(o.cloneNode(true)));
     const gWord = document.getElementById('g-word');
     document.getElementById('word-form').addEventListener('submit', event => {
         event.preventDefault();
