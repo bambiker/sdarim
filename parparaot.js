@@ -174,9 +174,15 @@
     // each base form of a parasha (a double one, ויקהל-פקודי, is both): how many times it appears, and
     // in which forms, from API/parashot.json: the verses of each parasha, as places in API/text.json
     let ranges = null;
+    function loadRanges() {
+        if (!ranges) {
+            ranges = fetch('/API/parashot.json').then(r => r.json());
+            ranges.catch(() => { ranges = null; });
+        }
+        return ranges;
+    }
     async function countWords(parasha) {
-        if (!ranges) ranges = fetch('/API/parashot.json').then(r => r.json());
-        const [all, places] = await Promise.all([loadTexts(), ranges]);
+        const [all, places] = await Promise.all([loadTexts(), loadRanges()]);
         const counts = new Map();
         parasha.split('-').forEach(name => {
             const [first, last] = places[name];
@@ -323,8 +329,8 @@
             wordLists.catch(() => { wordLists = null; });
         }
         try {
-            const [d, lists] = await Promise.all([load(), wordLists]);
-            return {d, lists};
+            const [d, lists, places] = await Promise.all([load(), wordLists, loadRanges()]);
+            return {d, lists, places};
         } catch (e) {
             box.innerHTML = '<p>לא ניתן לטעון את הנתונים כרגע. נסו שוב מאוחר יותר.</p>';
             return null;
@@ -332,29 +338,36 @@
     }
 
     const onceBox = document.getElementById('once'), onceBook = document.getElementById('once-book'),
-        onceSeder = document.getElementById('once-seder');
-    async function showOnce(book, seder) {
+        onceSeder = document.getElementById('once-seder'), onceParasha = document.getElementById('once-parasha');
+    // of a parasha, or of a book and a seder in it, or of the whole Tanakh
+    async function showOnce(book, seder, parasha) {
         const loaded = await loadLists(onceBox);
         if (!loaded) return;
         const verses = loaded.d.verses;
-        const items = loaded.lists.once.filter(([i]) => (!book || verses[i].book == book) && (!book || !seder || verses[i].seder == seder));
+        const parts = parasha ? parasha.split('-').map(name => loaded.places[name]).filter(Boolean) : [];
+        const items = loaded.lists.once.filter(([i]) => parasha ? parts.some(([first, last]) => i >= first && i <= last) : (!book || verses[i].book == book) && (!book || !seder || verses[i].seder == seder));
         const item = ([i, word]) => '<li><b>' + escapeHtml(word) + '</b>: <a href="' + href(verses[i]) + '">' + escapeHtml(where(verses[i])) +
             '</a><div class="parparaot-text">' + verses[i].words.map(w => w == word ? '<mark>' + escapeHtml(w) + '</mark>' : escapeHtml(w)).join(' ') +
             '</div></li>';
-        const place = !book ? 'בתנ"ך' : 'בספר ' + escapeHtml(book) + (seder ? ' סדר ' + escapeHtml(seder) : '');
+        const place = parasha ? 'בפרשת ' + escapeHtml(parasha) : !book ? 'בתנ"ך' : 'בספר ' + escapeHtml(book) + (seder ? ' סדר ' + escapeHtml(seder) : '');
         onceBox.innerHTML = '<p class="parparaot-summary">' + (items.length == 0 ? 'לא נמצאו מילים כאלה ' : items.length == 1 ? 'מילה אחת ' :
             items.length + ' מילים ') + place + '.</p>' + (items.length ? listHtml(items, item, 'once-list') : '');
         showAll(onceBox, items, item);
-        track('parparaot_once', {book: book || 'הכל', seder: seder, results: items.length});
+        track('parparaot_once', {book: parasha ? '' : book || 'הכל', seder: seder, parasha: parasha, results: items.length});
     }
     document.getElementById('once-form').addEventListener('submit', event => {
         event.preventDefault();
-        showOnce(onceBook.value, number(onceSeder.value));
+        const book = onceBook.value, seder = book ? number(onceSeder.value) : '', parasha = onceParasha.value;
+        // the address keeps the choice, so it can be shared
+        keep({once: '1', book: book, seder: seder, parasha: parasha});
+        showOnce(book, seder, parasha);
     });
+    // a parasha, or a book: choosing one clears the other
+    onceParasha.addEventListener('change', () => { if (onceParasha.value) { onceBook.value = ''; onceSeder.value = ''; } });
+    onceBook.addEventListener('change', () => { if (onceBook.value) onceParasha.value = ''; });
 
     const specialBox = document.getElementById('special'), specialKind = document.getElementById('special-kind');
-    document.getElementById('special-form').addEventListener('submit', async event => {
-        event.preventDefault();
+    async function showSpecial() {
         const kind = specialKind.value, title = specialKind.selectedOptions[0].text;
         const loaded = await loadLists(specialBox);
         if (!loaded) return;
@@ -362,6 +375,11 @@
         specialBox.innerHTML = '<p class="parparaot-summary">' + escapeHtml(title) + ': ' +
             (items.length == 1 ? 'פסוק אחד' : items.length + ' פסוקים') + '</p>' + listHtml(items, verseItem, 'special-list');
         track('parparaot_special', {kind: kind});
+    }
+    document.getElementById('special-form').addEventListener('submit', event => {
+        event.preventDefault();
+        keep({special: specialKind.value});
+        showSpecial();
     });
 
     // the value of every verse, computed once
@@ -444,6 +462,7 @@
         verseGematria(gBook.value, gSeder.value, gVerse.value);
     });
     [...gBook.options].filter(o => o.value).forEach(o => onceBook.append(o.cloneNode(true)));
+    [...selectA.options].filter(o => o.value).forEach(o => onceParasha.append(o.cloneNode(true)));
     const gWord = document.getElementById('g-word');
     document.getElementById('word-form').addEventListener('submit', event => {
         event.preventDefault();
@@ -457,6 +476,20 @@
         gSeder.value = params.get('vs');
         gVerse.value = params.get('vv');
         verseGematria(gBook.value, gSeder.value, gVerse.value);
+    }
+    if (params.get('once')) {
+        onceParasha.value = params.get('parasha') || '';
+        if (!onceParasha.value) {   // also when there is no such parasha
+            onceParasha.value = '';
+            onceBook.value = params.get('book') || '';
+            if (!onceBook.value) onceBook.value = '';
+            onceSeder.value = onceBook.value ? number(params.get('seder') || '') : '';
+        }
+        showOnce(onceBook.value, number(onceSeder.value), onceParasha.value);
+    }
+    if (params.get('special')) {
+        specialKind.value = params.get('special');
+        if (specialKind.value) showSpecial(); else specialKind.selectedIndex = 0;
     }
     if (params.get('g')) {
         gWord.value = params.get('g');
