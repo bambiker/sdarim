@@ -4,7 +4,7 @@
 // ignored (רמב"ם, ר.מ.ב.ם).
 // The run may go on from verse to verse, but not from one book to the next.
 // Also: the verses for a name, which start with its first letter and end with its last one, or have the name in them;
-// the words two parashot have in common, and how many times each appears in each of them; and
+// the words found once in the Tanakh and special verses (API/words.json, made by build_words.py); the words two parashot have in common, and how many times each appears in each of them; and
 // gematria: the verses with the same gematria as a verse, and the words with the same gematria as a word.
 
 (function () {
@@ -314,6 +314,56 @@
         nameVerses(document.getElementById('name-word').value);
     });
 
+    // ~~~ the words found once in the Tanakh, and special verses: API/words.json, where a verse is its place in d.verses ~~~
+    let wordLists = null;
+    async function loadLists(box) {
+        box.innerHTML = '<p>טוען את טקסט התנ"ך...</p>';
+        if (!wordLists) {
+            wordLists = fetch('/API/words.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+            wordLists.catch(() => { wordLists = null; });
+        }
+        try {
+            const [d, lists] = await Promise.all([load(), wordLists]);
+            return {d, lists};
+        } catch (e) {
+            box.innerHTML = '<p>לא ניתן לטעון את הנתונים כרגע. נסו שוב מאוחר יותר.</p>';
+            return null;
+        }
+    }
+
+    const onceBox = document.getElementById('once'), onceBook = document.getElementById('once-book'),
+        onceSeder = document.getElementById('once-seder');
+    async function showOnce(book, seder) {
+        const loaded = await loadLists(onceBox);
+        if (!loaded) return;
+        const verses = loaded.d.verses;
+        const items = loaded.lists.once.filter(([i]) => (!book || verses[i].book == book) && (!book || !seder || verses[i].seder == seder));
+        const item = ([i, word]) => '<li><b>' + escapeHtml(word) + '</b>: <a href="' + href(verses[i]) + '">' + escapeHtml(where(verses[i])) +
+            '</a><div class="parparaot-text">' + verses[i].words.map(w => w == word ? '<mark>' + escapeHtml(w) + '</mark>' : escapeHtml(w)).join(' ') +
+            '</div></li>';
+        const place = !book ? 'בתנ"ך' : 'בספר ' + escapeHtml(book) + (seder ? ' סדר ' + escapeHtml(seder) : '');
+        onceBox.innerHTML = '<p class="parparaot-summary">' + (items.length == 0 ? 'לא נמצאו מילים כאלה ' : items.length == 1 ? 'מילה אחת ' :
+            items.length + ' מילים ') + place + '.</p>' + (items.length ? listHtml(items, item, 'once-list') : '');
+        showAll(onceBox, items, item);
+        track('parparaot_once', {book: book || 'הכל', seder: seder, results: items.length});
+    }
+    document.getElementById('once-form').addEventListener('submit', event => {
+        event.preventDefault();
+        showOnce(onceBook.value, number(onceSeder.value));
+    });
+
+    const specialBox = document.getElementById('special'), specialKind = document.getElementById('special-kind');
+    document.getElementById('special-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        const kind = specialKind.value, title = specialKind.selectedOptions[0].text;
+        const loaded = await loadLists(specialBox);
+        if (!loaded) return;
+        const items = loaded.lists[kind].map(i => loaded.d.verses[i]);
+        specialBox.innerHTML = '<p class="parparaot-summary">' + escapeHtml(title) + ': ' +
+            (items.length == 1 ? 'פסוק אחד' : items.length + ' פסוקים') + '</p>' + listHtml(items, verseItem, 'special-list');
+        track('parparaot_special', {kind: kind});
+    });
+
     // the value of every verse, computed once
     let verseValues = null;
     async function valued() {
@@ -393,6 +443,7 @@
         keep({vb: gBook.value, vs: number(gSeder.value), vv: number(gVerse.value)});
         verseGematria(gBook.value, gSeder.value, gVerse.value);
     });
+    [...gBook.options].filter(o => o.value).forEach(o => onceBook.append(o.cloneNode(true)));
     const gWord = document.getElementById('g-word');
     document.getElementById('word-form').addEventListener('submit', event => {
         event.preventDefault();

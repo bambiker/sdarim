@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>פרפראות התורה: ראשי תיבות וגימטריות - מסדירים</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="פרפראות התורה: ראשי תיבות וסופי תיבות בתנ&quot;ך, פסוק לשם, מילים משותפות לשתי פרשות, וגימטריות של פסוקים, מילים ושמות, לפי הסדרים.">
+    <meta name="description" content="פרפראות התורה: ראשי תיבות וסופי תיבות בתנ&quot;ך, פסוק לשם, מילים שמופיעות פעם אחת, פסוקים מיוחדים, מילים משותפות לשתי פרשות, וגימטריות של פסוקים, מילים ושמות, לפי הסדרים.">
     <link rel="canonical" href="https://www.masdirim.org/parparaot.html">
     <meta name="theme-color" content="#11235A">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -71,6 +71,39 @@
         </form>
         <p class="hint">יש מנהג לומר בסוף תפילת העמידה פסוק שמתחיל באות הראשונה של השם ומסתיים באות האחרונה שלו, או פסוק שהשם כתוב בו. פסוקי תהילים מופיעים ראשונים, מהקצר לארוך, ואחריהם שאר התנ"ך. אות סופית נחשבת כאות רגילה (ם כמו מ).</p>
         <div id="name-verses" class="parparaot-results" aria-live="polite"></div>
+        </section>
+
+        <section class="parparaot-part">
+        <h2>מילים שמופיעות פעם אחת בתנ"ך</h2>
+        <form id="once-form" class="parparaot-pair" autocomplete="off">
+          <label class="converter-label">ספר
+            <select id="once-book"><option value="">כל התנ"ך</option></select>
+          </label>
+          <label class="converter-label parparaot-small">סדר (לא חובה)
+            <input type="text" id="once-seder" placeholder="למשל: ב" dir="rtl">
+          </label>
+          <button type="submit" class="btn btn-gold">הצגה</button>
+        </form>
+        <p class="hint">מילים שלפי המילון נמצאות במקום אחד בלבד, גם בנטייה אחרת. ייתכן שיש בתנ"ך מילים אחרות מאותו שורש. הרשימה לא כוללת שמות, מילים בארמית ומילים שנכתבות כמו מילה אחרת, ולכן אינה מלאה. ערכי המילון: <a href="https://github.com/openscriptures/morphhb" target="_blank" rel="noopener">Open Scriptures Hebrew Bible</a>, ברישיון <a href="https://creativecommons.org/licenses/by/4.0/deed.he" target="_blank" rel="noopener">CC BY 4.0</a>, בעיבוד מסדירים.</p>
+        <div id="once" class="parparaot-results" aria-live="polite"></div>
+        </section>
+
+        <section class="parparaot-part">
+        <h2>פסוקים מיוחדים</h2>
+        <form id="special-form" class="parparaot-pair" autocomplete="off">
+          <label class="converter-label">אילו פסוקים להציג
+            <select id="special-kind">
+              <option value="alphabet">פסוקים עם כל אותיות האל"ף-בי"ת</option>
+              <option value="finals">כל האותיות, כולל האותיות הסופיות</option>
+              <option value="shortest">הפסוקים הקצרים ביותר</option>
+              <option value="longest">הפסוק הארוך ביותר</option>
+              <option value="same">פסוקים שמתחילים ומסתיימים באותה מילה</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-gold">הצגה</button>
+        </form>
+        <p class="hint">האורך נמדד במספר האותיות. במקום שיש בו כתיב וקרי, נספר רק הקרי.</p>
+        <div id="special" class="parparaot-results" aria-live="polite"></div>
         </section>
 
         <section class="parparaot-part">
