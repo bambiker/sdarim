@@ -100,7 +100,7 @@ with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'API', 'summa
 
 
 def summary_html(summary):
-    return ('    <section class="seder-summary no-print" aria-label="סיכום הסדר">\n'
+    return ('    <section class="seder-summary" aria-label="סיכום הסדר">\n'
             f'      <p><strong>סיכום הסדר:</strong> {esc(summary)}</p>\n'
             '      <p class="seder-summary-note">הסיכום לפי פשט הפסוקים, ואינו תחליף ללימוד הפסוקים, חז&quot;ל והמפרשים.</p>\n'
             '    </section>\n')

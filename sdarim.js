@@ -1,5 +1,5 @@
 async function start(){
-   await Promise.all([lettersReady, sectionsReady, songsReady]);
+   await Promise.all([lettersReady, sectionsReady, songsReady, summariesReady]);
 
    // the tools of the static pages (layout.js) open their result here: ?q= a word search,
    // ?cbook=&chapter=&cverse= a chapter to convert
@@ -159,6 +159,18 @@ function sectionAfter(v) {
     const kind = sections[v.bookchapter + '|' + v.chapter + '|' + v.versechapter];
     return kind == 'פ' ? '<br class="petucha">' : kind == 'ס' ? '<span class="setuma" aria-hidden="true"></span>' : '';
 }
+// ~~~ a short summary of each seder (API/summaries.json, for now only for some of the books), above its text ~~~
+let summaries = {};
+const summariesReady = loadJson('/API/summaries.json').then(data => { summaries = data || {}; }).catch(() => { });
+
+// as summary_html() in build_pages.py
+function summaryHtml(book, seder) {
+    const summary = summaries[book + '|' + seder];
+    if (!summary) return '';
+    return '<section class="seder-summary" aria-label="סיכום הסדר"><p><strong>סיכום הסדר:</strong> ' + escapeHtml(summary) + '</p>' +
+        '<p class="seder-summary-note">הסיכום לפי פשט הפסוקים, ואינו תחליף ללימוד הפסוקים, חז"ל והמפרשים.</p></section>';
+}
+
 // ~~~ the songs written in a special form (API/songs.json, made by build_songs.py): a gap between the parts
 // of a line, and a new line where the source has it, as in a Torah scroll ~~~
 let songs = {};
@@ -1379,6 +1391,7 @@ function userSeder(filtArray2, book, seder, verse){
     // marking the seder as learned (account.js shows the button)
     output += '<p class="seder-learn no-print"><button type="button" class="learn-seder" data-book="' + escapeHtml(book) +
         '" data-seder="' + escapeHtml(seder) + '" hidden></button></p>';
+    output += summaryHtml(book, seder);
     
     for (let i = 0; i < filtArray2.length; i++) {
          if (filtArray2[i].verseseder==verse) output += "<mark>"
