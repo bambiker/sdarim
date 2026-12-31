@@ -32,10 +32,11 @@ from urllib.parse import quote
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_pages import GENERATED_DIRS, STATIC_PAGES, build_pages, sitemap  # noqa: E402
+from build_dvar import dvar_pages  # noqa: E402
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 API = os.path.join(ROOT, 'API')
-KEEP = {'book_names.json', 'letters.json', 'sections.json', 'songs.json', 'words.json'}   # written by build_letters.py, build_sections.py, build_songs.py, build_words.py
+KEEP = {'book_names.json', 'letters.json', 'sections.json', 'songs.json', 'words.json', 'dvar.json'}   # written by build_letters.py, build_sections.py, build_songs.py, build_words.py
 
 
 def name(*parts):
@@ -170,6 +171,7 @@ def main():
     api_files = expected_files(verses)
     files = {'API/' + name: content for name, content in api_files.items()}
     pages = build_pages(verses, api_files['sedarim.json'])
+    pages.update(dvar_pages(verses))
     files.update(pages)
     files['sitemap.xml'] = sitemap(sitemap_entries(pages))
     written = sync(files, check_only)

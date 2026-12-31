@@ -488,7 +488,10 @@ async function findparasha(){
          output += verseHtml(filteredArray[i], !first);
          oldseder = filteredArray[i].seder
     }
-    document.getElementById("result").innerHTML  = output + await haftarahHtml(parasha);
+    // dvar/<parasha>.html: build_dvar.py
+    const dvar = '<p class="no-print"><a href="/dvar/' + encodeURIComponent(addunderscore(parasha)) + '.html">הכנת דבר תורה לפרשת ' +
+        escapeHtml(parasha) + '</a></p>';
+    document.getElementById("result").innerHTML  = output.replace('</h2>', '</h2>' + dvar) + await haftarahHtml(parasha);
 
     urlname = "https://www.masdirim.org/?parasha=" + addunderscore(parasha);
     setCanonical(urlname);
