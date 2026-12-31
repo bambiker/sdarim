@@ -82,7 +82,8 @@ const masdirimApp = (function () {
             if (verses.length) {
                 const from = source || 'link';
                 source = null;
-                track('open_seder', {book: book, seder: seder, verse: verse || 'א', source: from});
+                // not "source": Analytics takes that field as where the visitor came from
+                track('open_seder', {book: book, seder: seder, verse: verse || 'א', opened_from: from});
                 if (from == 'chapter') track('convert_chapter', {
                     book: document.getElementById('cbook').value, chapter: document.getElementById('chapter').value,
                     verse: document.getElementById('cverse').value, seder_book: book, seder: seder});
