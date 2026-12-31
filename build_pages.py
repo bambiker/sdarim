@@ -93,19 +93,6 @@ SONG_MARK = {'gap': '\ue004', 'line': '\ue005'}
 SONG_HTML = {'\ue004': '<span class="song-gap" aria-hidden="true"></span>', '\ue005': '<br class="song-line">'}
 
 
-# a short summary of each seder, by the plain meaning of the verses (API/summaries.json, edited directly; for
-# now only for some of the books)
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'API', 'summaries.json'), encoding='utf-8') as _f:
-    SUMMARIES = json.load(_f)
-
-
-def summary_html(summary):
-    return ('    <section class="seder-summary" aria-label="סיכום הסדר">\n'
-            f'      <p><strong>סיכום הסדר:</strong> {esc(summary)}</p>\n'
-            '      <p class="seder-summary-note">הסיכום לפי פשט הפסוקים, ואינו תחליף ללימוד הפסוקים, חז&quot;ל והמפרשים.</p>\n'
-            '    </section>\n')
-
-
 def song_before(v):
     """the gap or new line before the verse"""
     marks = SONGS.get(f"{v['bookchapter']}|{v['chapter']}|{v['versechapter']}", [])
@@ -330,7 +317,6 @@ def build_pages(verses, sedarim):
     for i, s in enumerate(sedarim):
         vs = by_seder[(s['book'], s['seder'])]
         name = f'{s["book"]} סדר {s["seder"]}'
-        summary = SUMMARIES.get(f'{s["book"]}|{s["seder"]}')
         parashot = ' · '.join(f'<a href="{href(parasha_path(p))}">פרשת {esc(p)}</a>' for p in s['parashot'])
         prev = sedarim[i - 1] if i > 0 else None
         nxt = sedarim[i + 1] if i + 1 < len(sedarim) else None
@@ -341,12 +327,10 @@ def build_pages(verses, sedarim):
                 + f'    <p class="seder-tools no-print"><a href="/?book={quote(slug(s["book"]))}&amp;seder={quote(s["seder"])}&amp;verse={quote("א")}">'
                   f'פתיחה באתר</a> · <a href="{href(book_path(s["book"]))}">ספר {esc(s["book"])} כולו</a> · {print_button()} '
                   f'<button type="button" class="learn-seder" data-book="{esc(s["book"])}" data-seder="{esc(s["seder"])}" hidden></button></p>\n'
-                + (summary_html(summary) if summary else '')
                 + verses_html(vs, anchors=True)
                 + nav(prev and (seder_path(prev['book'], prev['seder']), f'הסדר הקודם: {prev["book"]} סדר {prev["seder"]}'),
                       nxt and (seder_path(nxt['book'], nxt['seder']), f'הסדר הבא: {nxt["book"]} סדר {nxt["seder"]}')))
-        desc = (f'סיכום {name} והטקסט המלא: {summary}' if summary
-                else f'{name} לפי החלוקה היהודית של התנ"ך לסדרים: {snippet(vs)}')
+        desc = f'{name} לפי החלוקה היהודית של התנ"ך לסדרים: {snippet(vs)}'
         pages[seder_path(s['book'], s['seder'])] = page(
             seder_path(s['book'], s['seder']), f'{name} | מסדירים', desc, body,
             [(f'ספר {s["book"]}', book_path(s['book'])), (name, seder_path(s['book'], s['seder']))])
