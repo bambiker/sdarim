@@ -12,6 +12,16 @@
 - A whole book by sedarim: https://www.masdirim.org/book/<book>.html
 - Book names, seder and chapter numbers are in Hebrew letters; spaces in names are underscores (e.g. שמואל_א, דברי_הימים).
 
+## Tools: word play in the Tanakh (פרפראות התורה)
+[https://www.masdirim.org/parparaot.html](https://www.masdirim.org/parparaot.html) (Hebrew, free, no sign-in). Every result links to its verse and seder. Links that open a result:
+- Acrostics (ראשי תיבות, סופי תיבות): every place where the first or last letters of consecutive words spell a word, forwards or backwards: https://www.masdirim.org/parparaot.html?q=<word>, e.g. https://www.masdirim.org/parparaot.html?q=תורה
+- Gematria (גימטריה) of a word, a name or a number, and the words of the Tanakh with the same value: https://www.masdirim.org/parparaot.html?g=<word or number>, e.g. https://www.masdirim.org/parparaot.html?g=חיים
+- Gematria of a verse, and the verses with the same value: https://www.masdirim.org/parparaot.html?vb=<book>&vs=<seder>&vv=<verse in the seder>, e.g. https://www.masdirim.org/parparaot.html?vb=בראשית&vs=א&vv=א
+- A verse for a name (פסוק לשם): verses that start with the first letter of the name and end with its last letter, as said by custom at the end of the Amidah, and verses with the name in them. The name is typed on the page.
+- Words that appear once in the Tanakh (מילים יחידאיות, hapax legomena), in the whole Tanakh, a book, a seder or a weekly parasha: https://www.masdirim.org/parparaot.html?once=1, https://www.masdirim.org/parparaot.html?once=1&book=איוב&seder=ח, https://www.masdirim.org/parparaot.html?once=1&parasha=נח (a partial list: no names, no Aramaic, no words spelled like another word)
+- Special verses: https://www.masdirim.org/parparaot.html?special=alphabet (all 22 letters), finals (also the five final letters), shortest, longest, same (start and end with the same word)
+- Words that two weekly parashot have in common: https://www.masdirim.org/parparaot.html?a=<parasha>&b=<parasha>, e.g. https://www.masdirim.org/parparaot.html?a=נח&b=לך+לך
+
 ## Data (JSON, CORS enabled)
 - [API documentation](https://www.masdirim.org/api.html)
 - [All sedarim with start/end chapter:verse](https://raw.githubusercontent.com/bambiker/sdarim/refs/heads/main/API/sedarim.json)
