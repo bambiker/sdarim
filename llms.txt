@@ -9,6 +9,7 @@
 - One seder: https://www.masdirim.org/seder/<book>/<seder>.html, e.g. https://www.masdirim.org/seder/בראשית/יג.html (Bereshit seder 13 = Genesis 16:1-16)
 - One chapter, showing which seder(s) it is in: https://www.masdirim.org/perek/<book>/<chapter>.html, e.g. https://www.masdirim.org/perek/בראשית/טז.html
 - One weekly parasha by sedarim: https://www.masdirim.org/parasha/<parasha>.html, e.g. https://www.masdirim.org/parasha/לך_לך.html
+- Preparing a dvar Torah on a parasha (leading words, words found once in the Tanakh, special verses, gematria, statistics, links to the haftarah; facts from the text, in Hebrew): https://www.masdirim.org/dvar/<parasha>.html, e.g. https://www.masdirim.org/dvar/לך_לך.html, list: https://www.masdirim.org/dvar/
 - A whole book by sedarim: https://www.masdirim.org/book/<book>.html
 - Book names, seder and chapter numbers are in Hebrew letters; spaces in names are underscores (e.g. שמואל_א, דברי_הימים).
 

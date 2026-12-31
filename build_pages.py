@@ -23,7 +23,7 @@ from collections import OrderedDict
 from urllib.parse import quote
 
 SITE = 'https://www.masdirim.org'
-GENERATED_DIRS = ('seder', 'perek', 'parasha', 'book')
+GENERATED_DIRS = ('seder', 'perek', 'parasha', 'book', 'dvar')   # dvar: build_dvar.py
 
 # the books in the chapter division, in order
 KETER_BOOKS = ['בראשית', 'שמות', 'ויקרא', 'במדבר', 'דברים', 'יהושע', 'שופטים', 'שמואל א', 'שמואל ב',
@@ -375,7 +375,7 @@ def build_pages(verses, sedarim):
         nxt = parashot[i + 1] if i + 1 < len(parashot) else None
         navs = nav(prev and (parasha_path(prev), f'הפרשה הקודמת: {prev}'), nxt and (parasha_path(nxt), f'הפרשה הבאה: {nxt}'))
         body = navs + f'    <h1>פרשת {esc(parasha)} לפי החלוקה לסדרים</h1>\n'
-        body += f'    <p class="seder-tools no-print"><a href="/?parasha={quote(slug(parasha))}">פתיחה באתר</a> · {print_button()}</p>\n'
+        body += f'    <p class="seder-tools no-print"><a href="/?parasha={quote(slug(parasha))}">פתיחה באתר</a> · <a href="{href("dvar/" + slug(parasha) + ".html")}">הכנת דבר תורה לפרשה</a> · {print_button()}</p>\n'
         for (b, s), p in parts.items():
             body += f'    <h2><a href="{href(seder_path(b, s))}">{esc(b)} סדר {esc(s)}</a></h2>\n' + verses_html(p)
         body += navs
@@ -729,6 +729,7 @@ LLMS_TXT = '''# מסדירים (Masdirim)
 - One seder: https://www.masdirim.org/seder/<book>/<seder>.html, e.g. https://www.masdirim.org/seder/בראשית/יג.html (Bereshit seder 13 = Genesis 16:1-16)
 - One chapter, showing which seder(s) it is in: https://www.masdirim.org/perek/<book>/<chapter>.html, e.g. https://www.masdirim.org/perek/בראשית/טז.html
 - One weekly parasha by sedarim: https://www.masdirim.org/parasha/<parasha>.html, e.g. https://www.masdirim.org/parasha/לך_לך.html
+- Preparing a dvar Torah on a parasha (leading words, words found once in the Tanakh, special verses, gematria, statistics, links to the haftarah; facts from the text, in Hebrew): https://www.masdirim.org/dvar/<parasha>.html, e.g. https://www.masdirim.org/dvar/לך_לך.html, list: https://www.masdirim.org/dvar/
 - A whole book by sedarim: https://www.masdirim.org/book/<book>.html
 - Book names, seder and chapter numbers are in Hebrew letters; spaces in names are underscores (e.g. שמואל_א, דברי_הימים).
 
