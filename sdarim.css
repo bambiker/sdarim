@@ -1340,6 +1340,25 @@ h2 {
   color: var(--heading);
 }
 
+.seder-summary {
+  margin: 14px 0 18px;
+  padding: 12px 16px;
+  border-inline-start: 4px solid var(--gold);
+  border-radius: var(--radius);
+  background: var(--card);
+  line-height: 1.7;
+}
+
+.seder-summary p {
+  margin: 0;
+}
+
+.seder-summary .seder-summary-note {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 .seder-info {
   color: var(--muted);
   margin: 4px 0;
