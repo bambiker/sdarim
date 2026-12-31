@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>פרפראות התורה: ראשי תיבות וגימטריות - מסדירים</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="פרפראות התורה: ראשי תיבות וסופי תיבות בתנ&quot;ך, מילים משותפות לשתי פרשות, וגימטריות של פסוקים, מילים ושמות, לפי הסדרים.">
+    <meta name="description" content="פרפראות התורה: ראשי תיבות וסופי תיבות בתנ&quot;ך, פסוק לשם, מילים משותפות לשתי פרשות, וגימטריות של פסוקים, מילים ושמות, לפי הסדרים.">
     <link rel="canonical" href="https://www.masdirim.org/parparaot.html">
     <meta name="theme-color" content="#11235A">
     <link rel="icon" type="image/x-icon" href="/favicon.ico">
@@ -43,7 +43,7 @@
       <section class="hero page-hero">
         <div class="hero-inner">
           <h1>פרפראות התורה</h1>
-          <p class="tagline">הקלידו מילה, ונמצא בתנ"ך את כל המקומות שבהם רצף של מילים יוצר אותה בראשי התיבות או בסופי התיבות, מההתחלה לסוף ומהסוף להתחלה. אפשר גם לבחור שתי פרשות ולראות את המילים המשותפות להן, ולמצוא פסוקים ומילים עם אותה גימטריה.</p>
+          <p class="tagline">הקלידו מילה, ונמצא בתנ"ך את כל המקומות שבהם רצף של מילים יוצר אותה בראשי התיבות או בסופי התיבות, מההתחלה לסוף ומהסוף להתחלה. אפשר גם לבחור שתי פרשות ולראות את המילים המשותפות להן, למצוא פסוק לשם שלכם, ולמצוא פסוקים ומילים עם אותה גימטריה.</p>
         </div>
       </section>
 
@@ -59,6 +59,19 @@
         <p class="hint">לפחות שתי אותיות. אות סופית נחשבת כאות רגילה (ם כמו מ), ורווחים, גרשיים ונקודות לא נחשבים: "בית אל" כמו "ביתאל", ו"רמב"ם" או "ר.מ.ב.ם" כמו "רמבם". הרצף יכול לעבור מפסוק לפסוק.</p>
 
         <div id="results" class="parparaot-results" aria-live="polite"></div>
+
+        <section class="parparaot-part">
+        <h2>פסוק לשם שלי</h2>
+        <form id="name-form" class="parparaot-search" autocomplete="off">
+          <label for="name-word" class="converter-label">שם פרטי, או כמה שמות עם רווח ביניהם</label>
+          <div class="parparaot-row">
+            <input type="search" id="name-word" placeholder="למשל: אברהם, רחל, חיים" dir="rtl">
+            <button type="submit" class="btn btn-gold">חיפוש</button>
+          </div>
+        </form>
+        <p class="hint">יש מנהג לומר בסוף תפילת העמידה פסוק שמתחיל באות הראשונה של השם ומסתיים באות האחרונה שלו, או פסוק שהשם כתוב בו. פסוקי תהילים מופיעים ראשונים, מהקצר לארוך, ואחריהם שאר התנ"ך. אות סופית נחשבת כאות רגילה (ם כמו מ).</p>
+        <div id="name-verses" class="parparaot-results" aria-live="polite"></div>
+        </section>
 
         <section class="parparaot-part">
         <h2>מילים משותפות לשתי פרשות</h2>
