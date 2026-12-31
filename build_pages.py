@@ -342,7 +342,9 @@ def build_pages(verses, sedarim):
         parts = OrderedDict()
         for v in vs:
             parts.setdefault((v['bookseder'], v['seder']), []).append(v)
-        where = ', '.join(f'{b} סדר {s}' for b, s in parts)
+        # a chapter is in one seder, or in two or three that follow each other: "שמות סדרים יא–יג"
+        in_book, first, last = vs[0]['bookseder'], vs[0]['seder'], vs[-1]['seder']
+        where = f'{in_book} סדר {first}' if first == last else f'{in_book} סדרים {first}–{last}'
         prev = chapters[i - 1] if i > 0 else None
         nxt = chapters[i + 1] if i + 1 < len(chapters) else None
         navs = nav(prev and (perek_path(*prev), f'הפרק הקודם: {prev[0]} {prev[1]}'),
@@ -357,9 +359,9 @@ def build_pages(verses, sedarim):
             body += (f'    <h2><a href="{href(seder_path(b, s))}">{esc(b)} סדר {esc(s)}</a></h2>\n'
                      + seder_with_chapter(by_seder[(b, s)], vs))
         body += navs
-        desc = f'{book} פרק {chapter} לפי החלוקה היהודית לסדרים: הפרק נמצא ב{where}. {snippet(vs, 15)}'
+        desc = f'{book} פרק {chapter} המלא, עם ניקוד, טעמים ופירושים, לקריאה ולהדפסה. בחלוקה היהודית: {where}. {snippet(vs, 15)}'
         pages[perek_path(book, chapter)] = page(perek_path(book, chapter),
-                                                f'{book} פרק {chapter} לפי הסדרים ({where}) | מסדירים', desc, body,
+                                                f'{book} פרק {chapter}: הטקסט המלא עם ניקוד ופירושים | {where}', desc, body,
                                                 [(f'{book} פרק {chapter}', perek_path(book, chapter))])
 
     # ~~~ parasha pages ~~~
